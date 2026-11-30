@@ -3,10 +3,28 @@
   var GAS_WEBAPP_URL = window.GAS_WEBAPP_URL || '';
   var t = window.t || function (key) { return key; };
   var base64ToBytes = window.base64ToBytes || function () { return new Uint8Array(0); };
-  var CORS_PROXIES = [
+  var CORS_PROXIES = Array.isArray(window.VWZ_CORS_PROXIES) ? window.VWZ_CORS_PROXIES.slice() : [
     { url: 'https://corsproxy.io/?', encode: true },
     { url: 'https://cors.eu.org/', encode: false }
   ];
+  // Lista de orígenes desde los que se aceptan ZIP (config.js). Vacía o ausente: cualquiera.
+  var ALLOWED_ZIP_ORIGINS = Array.isArray(window.VWZ_ALLOWED_ZIP_ORIGINS) ? window.VWZ_ALLOWED_ZIP_ORIGINS : [];
+
+  function isAllowedZipUrl(url) {
+    if (!ALLOWED_ZIP_ORIGINS.length) return true;
+    try {
+      var parsed = new URL(url, location.href);
+      if (parsed.username || parsed.password) return false;
+      return ALLOWED_ZIP_ORIGINS.indexOf(parsed.origin) !== -1;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function rejectIfNotAllowed(url) {
+    if (isAllowedZipUrl(url)) return null;
+    return Promise.reject(new Error(t('error.originNotAllowed')));
+  }
 
   function init(options) {
     options = options || {};
@@ -88,6 +106,8 @@
   }
 
   function fetchZipBundleDirect(zipUrl) {
+    var denied = rejectIfNotAllowed(zipUrl);
+    if (denied) return denied;
     var downloaded = 0;
     var totalSize = 0;
     var chunks = [];
@@ -355,6 +375,8 @@
   }
 
   function fetchZipBundleViaGas(zipUrl) {
+    var denied = rejectIfNotAllowed(zipUrl);
+    if (denied) return denied;
     var endpoint = GAS_WEBAPP_URL + '?url=' + encodeURIComponent(zipUrl) + '&bundle=1&ts=' + Date.now();
     return fetch(endpoint, { cache: 'no-store' })
       .then(function (res) {
@@ -377,6 +399,8 @@
   }
 
   function fetchZipBundle(zipUrl) {
+    var denied = rejectIfNotAllowed(zipUrl);
+    if (denied) return denied;
     if (hasGas() && isBoxUrl(zipUrl)) {
       return fetchZipBundleChunked(zipUrl);
     }
@@ -400,6 +424,8 @@
   }
 
   function fetchZipBundleMeta(zipUrl) {
+    var denied = rejectIfNotAllowed(zipUrl);
+    if (denied) return denied;
     var endpoint = GAS_WEBAPP_URL + '?url=' + encodeURIComponent(zipUrl) + '&bundle=1&meta=1&ts=' + Date.now();
     return fetch(endpoint, { cache: 'no-store' })
       .then(function (res) {
@@ -417,6 +443,8 @@
   }
 
   function fetchZipBundleChunked(zipUrl) {
+    var denied = rejectIfNotAllowed(zipUrl);
+    if (denied) return denied;
     var meta = { name: 'site.zip', size: 0, acceptRanges: false, etag: '', lastModified: '' };
     var chunkSize = 20 * 1024 * 1024;
     var chunks = [];

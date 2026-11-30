@@ -8,6 +8,7 @@ deshaga después de buena fe, ni siquiera nosotros dentro de un año.
 |---|---|---|
 | [1](0001-arquitectura.md) | El visor descarga y sirve los recursos en el navegador, con proxys de respaldo | aceptado |
 | [2](0002-sin-estadisticas.md) | El visor no recoge estadísticas de uso | aceptado |
+| [3](0003-despliegue-edutictac.md) | El despliegue de EduTicTac solo abre paquetes del Banc de recursos y no contacta con terceros | aceptado |
 
 Para añadir una, se copia [la plantilla](0000-plantilla.md) con el número
 siguiente, o se ejecuta `nuevo-adr "Título"` desde la raíz del repositorio, y se

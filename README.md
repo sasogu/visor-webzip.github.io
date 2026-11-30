@@ -2,7 +2,15 @@
 
 ![Release](https://img.shields.io/github/v/release/visor-webzip/visor-webzip.github.io?label=version&sort=semver)
 
-Versión actual: v3.7.5
+Versión actual: v3.7.5-edutictac.1
+
+> **Fork de EduTicTac.** Esta copia se publica en `visor.edutictac.es` como
+> reproductor de los paquetes HTML, ZIP, SCORM, ELPX y H5P del
+> [Banc de recursos](https://recursos.edutictac.es/). Solo abre paquetes alojados
+> allí, no usa Google Apps Script ni proxys, y sirve sus bibliotecas y
+> tipografías desde `vendor/` (`scripts/fetch-vendor.sh`). Motivos y detalles en
+> [ADR 3](docs/adr/0003-despliegue-edutictac.md). El resto de este README
+> describe el visor original.
 
 Este proyecto permite mostrar contenidos web (eXeLearning, recursos IA, webs interactivas, etc.) empaquetados en un ZIP, sin tener que publicar en un hosting tradicional.
 
