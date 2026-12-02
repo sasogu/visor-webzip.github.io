@@ -154,10 +154,32 @@ self.addEventListener('fetch', function (event) {
   if (!url.pathname.startsWith(prefix)) {
     return;
   }
-  event.respondWith(handleSiteRequest(url, scopePath));
+  event.respondWith(handleSiteRequest(url, scopePath, event.request));
 });
 
-function handleSiteRequest(url, scopePath) {
+// Los archivos se guardan como Blob o, si el navegador (Safari/WebKit) lo
+// rechaza, como ArrayBuffer. Devuelve siempre un Blob o null.
+function recordToBlob(record, fallbackType) {
+  if (!record) return null;
+  if (record.blob) return record.blob;
+  if (record.buffer) {
+    return new Blob([record.buffer], { type: record.type || fallbackType || '' });
+  }
+  return null;
+}
+
+// Si se abre directamente una página /site/... cuya copia local falta (descarga
+// cancelada, archivos rechazados o datos borrados) pero se conoce el ZIP de
+// origen, se vuelve a cargar el visor con ese ZIP para descargarlo de nuevo.
+function redownloadResponse(site, path, scopePath) {
+  var target = scopePath + '?url=' + encodeURIComponent(site.url) + '&view=full';
+  if (path) {
+    target += '&entry=' + encodeURIComponent(path);
+  }
+  return Response.redirect(new URL(target, self.location.origin).href, 302);
+}
+
+function handleSiteRequest(url, scopePath, request) {
   var relative = url.pathname.slice(scopePath.length);
   var parts = relative.split('/');
   if (parts[0] !== 'site' || !parts[1]) {
@@ -174,7 +196,12 @@ function handleSiteRequest(url, scopePath) {
       resolvedPath = site && site.indexPath ? site.indexPath : 'index.html';
     }
     return getFile(siteId, decodeURIComponent(resolvedPath)).then(function (record) {
-      if (!record || !record.blob) {
+      var blob = recordToBlob(record, guessMimeType(resolvedPath));
+      if (!blob) {
+        var isNavigation = request && request.mode === 'navigate' && request.destination === 'document';
+        if (isNavigation && site && site.url) {
+          return redownloadResponse(site, path ? decodeURIComponent(path) : '', scopePath);
+        }
         var type = guessMimeType(resolvedPath);
         if (type && type.indexOf('text/html') === 0) {
           return notCachedHtmlResponse();
@@ -189,13 +216,13 @@ function handleSiteRequest(url, scopePath) {
         return new Response('Restricted', { status: 403 });
       }
       if (type && type.indexOf('text/html') === 0) {
-        return injectOverlayResponse(record.blob, {
+        return injectOverlayResponse(blob, {
           siteId: siteId,
           updateAvailable: !!(site && site.updateAvailable),
           restrictions: site && site.restrictions ? site.restrictions : null
         });
       }
-      return new Response(record.blob, {
+      return new Response(blob, {
         status: 200,
         headers: { 'Content-Type': type }
       });

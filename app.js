@@ -2390,8 +2390,8 @@
                   temporaryPreview: true
                 };
                 return Storage.deleteSite(siteId).catch(function () {}).then(function () {
-                  return Storage.saveSite(site).then(function () {
-                    return Storage.saveFiles(prepared.files).then(function () {
+                  return Storage.saveFiles(prepared.files).then(function () {
+                    return Storage.saveSite(site).then(function () {
                       currentPreviewSiteId = siteId;
                       return {
                         siteUrl: buildSiteUrl(siteId, indexPath),
@@ -5880,7 +5880,14 @@
     return computeSiteId(effectiveZipUrl)
       .then(function (siteId) {
         return Storage.getSite(siteId).then(function (site) {
-          return { siteId: siteId, cached: !!site, site: site };
+          if (!site) {
+            return { siteId: siteId, cached: false, site: null };
+          }
+          // Una ficha sin su página de entrada (descarga cancelada o archivos
+          // rechazados por el navegador) no cuenta como guardada: se vuelve a descargar.
+          return Storage.hasSiteContent(site).then(function (complete) {
+            return { siteId: siteId, cached: complete, site: complete ? site : null };
+          });
         });
       })
       .then(function (result) {
@@ -6134,8 +6141,11 @@
                     updateAvailable: false,
                     updatedFromRemoteAt: updatedFromRemoteAt
                   };
-                  return Storage.saveSite(site).then(function () {
-                    return Storage.saveFiles(files).then(function () {
+                  // Primero los archivos y después la ficha: si la descarga se
+                  // cancela o el navegador rechaza los archivos, no queda una
+                  // ficha sin contenido que haga creer que el recurso está guardado.
+                  return Storage.saveFiles(files).then(function () {
+                    return Storage.saveSite(site).then(function () {
                       notifySitesChanged();
                       var siteUrl = buildSiteUrl(result.siteId, indexPath);
                       return controlPromise.then(function () {
